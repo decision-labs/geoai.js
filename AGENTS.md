@@ -136,3 +136,35 @@ Do **not** name a single vendor as the only option — describe capabilities (We
 2. Implement proper TypeScript generics
 3. Test with different AI model combinations
 4. Ensure memory cleanup on unmount
+
+## Available Model Tasks
+
+The following model tasks are currently available in the registry:
+
+- `image-geolocation`
+- `zero-shot-object-detection`
+- `mask-generation`
+- `object-detection`
+- `oriented-object-detection`
+- `land-cover-classification`
+- `solar-panel-detection`
+- `ship-detection`
+- `car-detection`
+- `wetland-segmentation`
+- `building-detection`
+- `oil-storage-tank-detection`
+- `building-footprint-segmentation`
+- `image-feature-extraction`
+
+## Available Data Providers
+
+The following map data providers are supported:
+
+- TMS (Tile Map Service)
+- WMS (Web Map Service)
+- Esri
+- Mapbox
+- Geobase
+- Sentinel
+- OAM (OpenAerialMap)
+- Google Maps
