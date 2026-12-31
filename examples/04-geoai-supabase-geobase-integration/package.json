@@ -45,7 +45,7 @@
     "vitest": "^4.0.18"
   },
   "peerDependencies": {
-    "@huggingface/transformers": "^3.7.3",
-    "onnxruntime-web": "^1.16.3"
+    "@huggingface/transformers": "^4.4.0",
+    "onnxruntime-web": "^1.31.1"
   }
 }

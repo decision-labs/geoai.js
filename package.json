@@ -47,8 +47,8 @@
   },
   "types": "./index.d.ts",
   "peerDependencies": {
-    "@huggingface/transformers": "^3.7.2",
-    "onnxruntime-web": "^1.21.0"
+    "@huggingface/transformers": "^4.4.0",
+    "onnxruntime-web": "^1.31.1"
   },
   "scripts": {
     "dev": "vite --host",

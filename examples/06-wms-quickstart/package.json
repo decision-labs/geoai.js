@@ -27,7 +27,7 @@
     "vite": "^4.5.0"
   },
   "peerDependencies": {
-    "@huggingface/transformers": "^3.7.3",
-    "onnxruntime-web": "^1.21.0"
+    "@huggingface/transformers": "^4.4.0",
+    "onnxruntime-web": "^1.31.1"
   }
 }
