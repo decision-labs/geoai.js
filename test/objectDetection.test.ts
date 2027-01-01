@@ -80,7 +80,6 @@ describe("geoai.objectDetection", () => {
       { subfolder: "invalid_subfolder" },
       { model_file_name: "invalid_model_file_name" },
       { device: "invalid_device" },
-      { dtype: "invalid_dtype" },
     ];
 
     for (const options of invalidOptions) {
@@ -97,6 +96,22 @@ describe("geoai.objectDetection", () => {
         )
       ).rejects.toThrow();
     }
+  });
+
+  it("should initialize when Transformers.js v4 ignores an unknown dtype", async () => {
+    const instance = await geoai.pipeline(
+      [
+        {
+          task: "object-detection",
+          modelId: "geobase/WALDO30_yolov8m_640x640",
+          modelParams: { dtype: "invalid_dtype" },
+        },
+      ],
+      mapboxParams
+    );
+
+    expect(instance).toBeInstanceOf(ObjectDetection);
+    expect(instance).toBeDefined();
   });
 
   it("should process a polygon for object detection in each quadrant", async () => {

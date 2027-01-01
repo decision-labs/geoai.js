@@ -1,7 +1,7 @@
 {
   "name": "06-wms-quickstart",
   "version": "1.0.0",
-  "description": "Minimal GeoAI.js quickstart using the WMS provider with NRW orthophotos",
+  "description": "Minimal GeoAI.js quickstart using the WMS provider with Cologne and NRW orthophotos",
   "private": true,
   "type": "module",
   "scripts": {

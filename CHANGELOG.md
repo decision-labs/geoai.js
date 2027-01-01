@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.9] - 2027-01-01
+
+### Added
+- City of Cologne TrueDOP WMS as the default live orthophoto source for WMS tests and examples, with Cologne 2024 RGB and Geobasis NRW DOP remaining selectable
+- WMS imagery dropdowns in `examples/06-wms-quickstart` and `live-examples-nextjs`
+
+### Changed
+- Peer dependencies: `@huggingface/transformers` `^4.4.0` and `onnxruntime-web` `^1.31.1`
+- Invalid Transformers.js `dtype` values no longer throw during pipeline init; tests now match v4 behavior
+
+### Fixed
+- SlimSAM box prompts on Transformers.js v4, which now requires `input_points`
+- WMS GetMap RGBA PNGs are converted to 3-channel RGB before inference
+- Example 04 `pnpm install --frozen-lockfile` (`packages` field missing in `pnpm-workspace.yaml`)
+- Live-examples lockfile now matches Transformers.js 4.4
+- Live WMS tests fall back across Cologne 2022, Cologne 2024 RGB, and NRW when a public host times out
+
 ## [1.0.8] - 2026-09-29
 
 ### Added

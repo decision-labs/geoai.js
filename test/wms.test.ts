@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeAll, beforeEach } from "vitest";
+import { describe, expect, it, beforeEach } from "vitest";
 import {
   Wms,
   buildWmsGetMapUrl,
@@ -9,27 +9,23 @@ import { GeoRawImage } from "../src/types/images/GeoRawImage";
 import { geoai } from "@/geoai";
 import { BuildingDetection } from "@/models/geoai_models";
 import {
-  NRW_DOP_WMS_URL,
+  KOELN_DOP_2022_LAYER,
+  KOELN_DOP_2022_WMS_URL,
   NRW_DOP_LAYER,
-  NRW_DOP_ATTRIBUTION,
+  NRW_DOP_WMS_URL,
   polygonCologne,
-  wmsNrwDopParams,
-} from "./nrwWms";
+  wmsLiveDopParams,
+} from "./wmsFixtures";
+import {
+  createWmsFromParams,
+  getLiveWmsImage,
+  withLiveWmsFallback,
+} from "./wmsLiveFallback";
 
 describe("Wms", () => {
   let wms: Wms;
   let testPolygon: GeoJSON.Feature;
   let image: GeoRawImage;
-
-  beforeAll(() => {
-    wms = new Wms({
-      baseUrl: wmsNrwDopParams.baseUrl,
-      layers: wmsNrwDopParams.layers,
-      version: wmsNrwDopParams.version,
-      crs: wmsNrwDopParams.crs,
-      attribution: NRW_DOP_ATTRIBUTION,
-    });
-  });
 
   beforeEach(() => {
     testPolygon = polygonCologne;
@@ -37,12 +33,9 @@ describe("Wms", () => {
 
   describe("getImage", () => {
     beforeEach(async () => {
-      image = (await wms.getImage(
-        testPolygon,
-        undefined,
-        undefined,
-        17
-      )) as GeoRawImage;
+      const live = await getLiveWmsImage(testPolygon, 17);
+      wms = live.wms;
+      image = live.image;
     });
 
     it("should return a valid GeoRawImage instance", () => {
@@ -85,7 +78,8 @@ describe("Wms", () => {
         },
       } as GeoJSON.Feature;
 
-      await expect(wms.getImage(invalidPolygon)).rejects.toThrow();
+      const liveWms = wms ?? createWmsFromParams(wmsLiveDopParams);
+      await expect(liveWms.getImage(invalidPolygon)).rejects.toThrow();
     });
   });
 
@@ -115,6 +109,24 @@ describe("Wms", () => {
       expect(parsed.searchParams.get("HEIGHT")).toBe("256");
       expect(parsed.searchParams.get("FORMAT")).toBe("image/png");
       expect(parsed.searchParams.get("BBOX")).toBeTruthy();
+    });
+
+    it("should build WMS 1.3.0 GetMap URLs with EPSG:3857 for Cologne 2022 DOP", () => {
+      const url = buildWmsGetMapUrl(
+        {
+          baseUrl: KOELN_DOP_2022_WMS_URL,
+          layers: KOELN_DOP_2022_LAYER,
+          version: "1.3.0",
+          crs: "EPSG:3857",
+        },
+        sampleTile
+      );
+
+      const parsed = new URL(url);
+      expect(parsed.origin + parsed.pathname).toBe(KOELN_DOP_2022_WMS_URL);
+      expect(parsed.searchParams.get("LAYERS")).toBe(KOELN_DOP_2022_LAYER);
+      expect(parsed.searchParams.get("CRS")).toBe("EPSG:3857");
+      expect(parsed.searchParams.get("FORMAT")).toBe("image/png");
     });
 
     it("should build WMS 1.1.1 GetMap URLs with SRS parameter", () => {
@@ -226,19 +238,10 @@ describe("Wms", () => {
   });
 
   describe("pipeline inference", () => {
-    let buildingPipeline: BuildingDetection;
-
-    beforeAll(async () => {
-      buildingPipeline = await geoai.pipeline(
-        [{ task: "building-detection" }],
-        wmsNrwDopParams
-      );
-    });
-
     it("should initialize a building-detection pipeline with WMS provider", async () => {
       const instance = await geoai.pipeline(
         [{ task: "building-detection" }],
-        wmsNrwDopParams
+        wmsLiveDopParams
       );
 
       expect(instance).toBeInstanceOf(BuildingDetection);
@@ -248,11 +251,11 @@ describe("Wms", () => {
     it("should reuse the same pipeline instance for identical WMS config", async () => {
       const instance1 = await geoai.pipeline(
         [{ task: "building-detection" }],
-        wmsNrwDopParams
+        wmsLiveDopParams
       );
       const instance2 = await geoai.pipeline(
         [{ task: "building-detection" }],
-        wmsNrwDopParams
+        wmsLiveDopParams
       );
 
       expect(instance1).toBe(instance2);
@@ -261,20 +264,27 @@ describe("Wms", () => {
     it("should create a new pipeline when WMS layers change", async () => {
       const instance1 = await geoai.pipeline(
         [{ task: "building-detection" }],
-        wmsNrwDopParams
+        wmsLiveDopParams
       );
       const instance2 = await geoai.pipeline([{ task: "building-detection" }], {
-        ...wmsNrwDopParams,
-        layers: "nw_dop_cir",
+        ...wmsLiveDopParams,
+        layers: "luftbilder_24",
       });
 
       expect(instance1).not.toBe(instance2);
     });
 
-    it("should run building detection inference on NRW WMS orthophotos", async () => {
-      const results = await buildingPipeline.inference({
-        inputs: { polygon: polygonCologne },
-        mapSourceParams: { zoomLevel: 17 },
+    it("should run building detection inference on Cologne WMS orthophotos", async () => {
+      await getLiveWmsImage(polygonCologne, 17);
+      const { result: results } = await withLiveWmsFallback(async source => {
+        const pipeline = await geoai.pipeline(
+          [{ task: "building-detection" }],
+          source
+        );
+        return pipeline.inference({
+          inputs: { polygon: polygonCologne },
+          mapSourceParams: { zoomLevel: 17 },
+        });
       });
 
       expect(results.detections).toBeDefined();
