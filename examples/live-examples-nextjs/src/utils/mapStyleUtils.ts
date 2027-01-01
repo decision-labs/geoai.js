@@ -1,6 +1,12 @@
 import type { StyleSpecification } from 'maplibre-gl';
 
-import { OAM_MOSAIC_TILE_URL, TMS_TILE_URL, WMS_MAP_TILE_URL } from './providerConfig';
+import {
+  getWmsConfig,
+  getWmsMapTileUrl,
+  OAM_MOSAIC_TILE_URL,
+  TMS_TILE_URL,
+} from './providerConfig';
+import { isWmsProvider, type MapProvider } from '../types';
 
 interface MapConfig {
   projectRef?: string;
@@ -67,6 +73,9 @@ interface BaseMapStyleOptions {
  */
 export function createBaseMapStyle(config: MapStyleConfig, options: BaseMapStyleOptions = {}): StyleSpecification {
   const { mapProvider, geobaseConfig, mapboxConfig } = config;
+  const wmsProvider = mapProvider as MapProvider;
+  const wmsConfig = getWmsConfig(wmsProvider);
+  const wmsVisible = isWmsProvider(wmsProvider);
   const {
     includeMapboxBase = false,
     mapboxTileStyle = 'satellite-v9',
@@ -117,9 +126,9 @@ export function createBaseMapStyle(config: MapStyleConfig, options: BaseMapStyle
       },
       "wms-tiles": {
         type: "raster",
-        tiles: [WMS_MAP_TILE_URL],
+        tiles: [getWmsMapTileUrl(wmsProvider)],
         tileSize: 256,
-        attribution: "© Geobasis NRW / Bezirksregierung Köln",
+        attribution: wmsConfig.attribution,
       },
       "oam-tiles": {
         type: "raster",
@@ -176,7 +185,7 @@ export function createBaseMapStyle(config: MapStyleConfig, options: BaseMapStyle
         minzoom: 0,
         maxzoom: maxZoom,
         layout: {
-          visibility: mapProvider === "wms" ? "visible" : "none",
+          visibility: wmsVisible ? "visible" : "none",
         },
       },
       {

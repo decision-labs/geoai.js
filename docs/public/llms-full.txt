@@ -437,7 +437,7 @@ Planned backlog (repo): [ROADMAP.md](https://github.com/decision-labs/geoai.js/b
 | [Mapbox](./map-providers/mapbox)   | Global satellite imagery                  | Access Token   |
 | [ESRI](./map-providers/esri)       | Global satellite imagery, ArcGIS services | None (Public)  |
 | [TMS](./map-providers/tms)         | Custom raster tile URLs (COG, XYZ pyramids) | Optional       |
-| [WMS](./map-providers/wms)         | OGC WMS GetMap (e.g. Geobasis NRW orthophotos) | None (public)  |
+| [WMS](./map-providers/wms)         | OGC WMS GetMap (e.g. Cologne TrueDOP, Geobasis NRW) | None (public)  |
 | [OpenAerialMap](./map-providers/oam) | HOT / OAM aerial orthophotos via STAC + TiTiler | None (public) |
 | [Google Maps](./map-providers/google) | Global satellite via Map Tiles API (session + XYZ) | API Key |
 
@@ -3471,40 +3471,44 @@ The WMS provider fetches imagery via OGC **GetMap** requests. GeoAI.js maps your
 
 ## When to use WMS
 
-Use WMS when your imagery server exposes an OGC endpoint (`GetCapabilities`, `GetMap`) rather than `{z}/{x}/{y}` tile URLs. Common sources include GeoServer, MapServer, QGIS Server, and public-sector programs such as [Geobasis NRW orthophotos](https://open.nrw/dataset/56fb584b-10cf-4009-a405-0bef06bb3e00).
+Use WMS when your imagery server exposes an OGC endpoint (`GetCapabilities`, `GetMap`) rather than `{z}/{x}/{y}` tile URLs. Common sources include GeoServer, MapServer, QGIS Server, and public-sector programs such as [Geobasis NRW orthophotos](https://open.nrw/dataset/56fb584b-10cf-4009-a405-0bef06bb3e00) or the City of Cologne TrueDOP WMS.
 
 If your service already publishes XYZ/TMS tiles, the [TMS provider](./tms) is simpler and usually faster.
 
 ## Quick start
+
+The examples and integration tests default to the City of Cologne 2022 TrueDOP WMS, a public RGB orthophoto service that covers Cologne. Geobasis NRW remains the documented statewide source.
 
 ```typescript
 import { geoai } from "geoai";
 
 const pipeline = await geoai.pipeline([{ task: "building-detection" }], {
   provider: "wms",
-  baseUrl: "https://www.wms.nrw.de/geobasis/wms_nw_dop",
-  layers: "nw_dop_rgb",
+  baseUrl: "https://geoportal.stadt-koeln.de/arcgis/services/luftbilder/luftbild_2022/ImageServer/WMSServer",
+  layers: "luftbild_2022",
   version: "1.3.0",
   crs: "EPSG:3857",
-  attribution: "© Geobasis NRW / Bezirksregierung Köln",
+  attribution: "© Stadt Köln, dl-de/zero-2.0",
 });
 ```
 
 Draw a polygon on the map, then run inference as with any other provider.
 
-**Interactive example:** [`examples/06-wms-quickstart`](https://github.com/decision-labs/geoai.js/tree/main/examples/06-wms-quickstart) — MapLibre + NRW orthophotos + draw-to-detect.
+**Interactive example:** [`examples/06-wms-quickstart`](https://github.com/decision-labs/geoai.js/tree/main/examples/06-wms-quickstart) — MapLibre + orthophoto WMS dropdown (Cologne / NRW) + draw-to-detect.
 
 ## Discovering layer names
 
 Append a capabilities request to your service URL:
 
 ```
-https://www.wms.nrw.de/geobasis/wms_nw_dop?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0
+https://geoportal.stadt-koeln.de/arcgis/services/luftbilder/luftbild_2022/ImageServer/WMSServer?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0
 ```
 
 Use the `<Name>` values from the XML as the `layers` parameter.
 
-> `wms_nw_bildmittelpunkte` exposes image **metadata** (center points), not orthophoto pixels. For actual DOP imagery use **`wms_nw_dop`**. Request the **`nw_dop_rgb`** sublayer for color RGB orthophotos — the parent layer **`WMS_NW_DOP`** defaults to near-infrared (grayscale).
+> Cologne 2024: request the RGB layer **`luftbilder_24`**. The parent layer **`luftbilder_2024_23`** returns color-infrared, not true-color RGB.
+
+> NRW: `wms_nw_bildmittelpunkte` exposes image **metadata** (center points), not orthophoto pixels. For actual DOP imagery use **`wms_nw_dop`**. Request the **`nw_dop_rgb`** sublayer for color RGB orthophotos — the parent layer **`WMS_NW_DOP`** defaults to near-infrared (grayscale).
 
 ## Configuration
 
@@ -3537,7 +3541,37 @@ interface WmsParams {
 
 ## Examples
 
+### City of Cologne TrueDOP 2022 (public fallback, no API key)
+
+Default live source for tests and examples. Coverage is roughly 6.770–7.182 E, 50.825–51.091 N.
+
+```typescript
+const provider = {
+  provider: "wms" as const,
+  baseUrl: "https://geoportal.stadt-koeln.de/arcgis/services/luftbilder/luftbild_2022/ImageServer/WMSServer",
+  layers: "luftbild_2022",
+  version: "1.3.0",
+  crs: "EPSG:3857",
+  attribution: "© Stadt Köln, dl-de/zero-2.0",
+};
+```
+
+Optional newer Cologne 2024 RGB service:
+
+```typescript
+const provider2024 = {
+  provider: "wms" as const,
+  baseUrl: "https://geoportal.stadt-koeln.de/wss/service/luftbilder_2024_wms/guest",
+  layers: "luftbilder_24",
+  version: "1.3.0",
+  crs: "EPSG:3857",
+  attribution: "© Stadt Köln, dl-de/zero-2.0",
+};
+```
+
 ### Geobasis NRW orthophotos (public, no API key)
+
+Statewide NRW coverage. Keep `nw_dop_rgb` for color orthophotos.
 
 ```typescript
 const provider = {
@@ -3551,6 +3585,8 @@ const provider = {
 ```
 
 Open data: [Digitale Orthophotos NW](https://open.nrw/dataset/56fb584b-10cf-4009-a405-0bef06bb3e00).
+
+The Cologne city WMS is a public fallback that covers Cologne. Use NRW when you need imagery outside the city extent.
 
 ### GeoServer / MapServer with authentication token
 
@@ -3570,14 +3606,14 @@ const provider = {
 MapLibre 4+ supports `{bbox-epsg-3857}` in raster `tiles` URLs ([official example](https://maplibre.org/maplibre-gl-js/docs/examples/add-a-wms-source/)). `06-wms-quickstart` uses MapLibre 4.7+ with:
 
 ```
-https://www.wms.nrw.de/geobasis/wms_nw_dop?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=nw_dop_rgb&...&CRS=EPSG:3857&BBOX={bbox-epsg-3857}
+https://geoportal.stadt-koeln.de/arcgis/services/luftbilder/luftbild_2022/ImageServer/WMSServer?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=luftbild_2022&...&CRS=EPSG:3857&BBOX={bbox-epsg-3857}
 ```
 
-Keep the placeholder **literal** in the URL string — do not pass it through `URLSearchParams` (that encodes `{` and `}`).
+The same `{bbox-epsg-3857}` pattern works for the NRW GetMap URL. Keep the placeholder **literal** in the URL string — do not pass it through `URLSearchParams` (that encodes `{` and `}`).
 
 ## Smoke test
 
-Integration tests use NRW DOP orthophotos over Cologne (`test/wms.test.ts`, shared constants in `test/nrwWms.ts`). Run:
+Integration tests use Cologne TrueDOP 2022 orthophotos over Cologne (`test/wms.test.ts`, shared constants in `test/wmsFixtures.ts`). If that public host times out, live tests fall back to Cologne 2024 RGB, then Geobasis NRW. NRW URL-generation tests remain offline and do not require the live NRW host. Run:
 
 ```bash
 pnpm test test/wms.test.ts

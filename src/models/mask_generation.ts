@@ -318,8 +318,15 @@ export class MaskGeneration extends BaseModel {
               [...corner1Reshaped, ...corner2Reshaped],
               [1, 1, 4]
             );
+            // Transformers.js v4 SAM always reads input_points.dims when
+            // input_labels is omitted. A padding point (label -1) keeps
+            // box-only prompts working.
+            const input_points = new Tensor("float32", [0, 0], [1, 1, 1, 2]);
+            const input_labels = new Tensor("int64", [BigInt(-1)], [1, 1, 1]);
             modelInputs = {
               ...cachedData.image_embeddings,
+              input_points: input_points,
+              input_labels: input_labels,
               input_boxes: input_boxes,
             };
             break;

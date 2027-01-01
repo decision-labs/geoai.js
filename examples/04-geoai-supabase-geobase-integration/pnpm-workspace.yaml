@@ -1,5 +1,11 @@
+packages:
+  - '.'
+
+# geoai is installed from npm in this example
+blockExoticSubdeps: false
+
 allowBuilds:
-  esbuild: set this to true or false
-  onnxruntime-node: set this to true or false
-  protobufjs: set this to true or false
-  sharp: set this to true or false
+  esbuild: true
+  onnxruntime-node: false
+  protobufjs: false
+  sharp: false

@@ -15,6 +15,12 @@ const mapZoomLookup: Record<string, number> = {
   "wms:object-detection": 18,
   "wms:building-detection": 17,
   "wms:car-detection": 20,
+  "wms-nrw:object-detection": 18,
+  "wms-nrw:building-detection": 17,
+  "wms-nrw:car-detection": 20,
+  "wms-koeln-2024:object-detection": 18,
+  "wms-koeln-2024:building-detection": 17,
+  "wms-koeln-2024:car-detection": 20,
   "oam:object-detection": 16,
   "oam:building-detection": 16,
   "oam:car-detection": 18,
@@ -23,6 +29,8 @@ const mapZoomLookup: Record<string, number> = {
 const PROVIDER_ZOOM_FALLBACK: Record<string, string> = {
   tms: 'esri',
   wms: 'esri',
+  'wms-nrw': 'wms',
+  'wms-koeln-2024': 'wms',
   oam: 'esri',
   google: 'mapbox',
 };

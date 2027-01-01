@@ -18,14 +18,16 @@ import {
   formatTaskLabel,
   getPipelineTask,
   getPostProcessingParams,
-  NRW_MAP_MAX_BOUNDS,
+  isNamedWmsPresetId,
   prepareDetectionsForDisplay,
   SUPPORTED_TASKS,
   WMS_LAYER_ID,
+  WMS_PRESET_IDS,
   WMS_PRESETS,
   WMS_SOURCE_ID,
   toProviderParams,
   type QuickstartTask,
+  type NamedWmsPresetId,
   type WmsPresetId,
   type WmsQuickstartConfig,
 } from './wmsConfig';
@@ -162,7 +164,7 @@ export default function App() {
       style: buildMapStyle(initialConfig),
       center: initialConfig.mapCenter,
       zoom: initialConfig.inferenceZoom,
-      maxBounds: NRW_MAP_MAX_BOUNDS,
+      maxBounds: initialConfig.maxBounds,
     });
 
     const draw = new MaplibreDraw({
@@ -283,6 +285,7 @@ export default function App() {
     const map = mapRef.current;
     if (map?.isStyleLoaded()) {
       applyTileSource(map, nextConfig);
+      map.setMaxBounds(nextConfig.maxBounds);
       if (options?.mapCenter) {
         map.flyTo({
           center: options.mapCenter,
@@ -295,7 +298,7 @@ export default function App() {
     await initializePipeline(nextConfig);
   };
 
-  const applyPreset = async (nextPresetId: 'nrw-dop') => {
+  const applyPreset = async (nextPresetId: NamedWmsPresetId) => {
     const preset = WMS_PRESETS[nextPresetId];
     setPresetId(nextPresetId);
     setBaseUrlInput(preset.baseUrl);
@@ -319,6 +322,7 @@ export default function App() {
       format: config.providerParams.format,
       attribution: config.providerParams.attribution,
       task: nextTask,
+      presetId,
       inferenceZoom: undefined,
     });
     setConfig(nextConfig);
@@ -347,8 +351,9 @@ export default function App() {
         <aside className="sidebar">
           <h1>WMS Quickstart</h1>
           <p>
-            Uses the GeoAI.js <code>provider: &quot;wms&quot;</code> pipeline with{' '}
-            <strong>Geobasis NRW orthophotos</strong> (public German open data, no API key).
+            Uses the GeoAI.js <code>provider: &quot;wms&quot;</code> pipeline with public
+            orthophoto WMS imagery over Cologne (no API key). Default source is the City of
+            Cologne TrueDOP 2022 service; Geobasis NRW remains available.
           </p>
 
           <label className="field">
@@ -361,10 +366,16 @@ export default function App() {
                   setPresetId('custom');
                   return;
                 }
-                void applyPreset(value);
+                if (isNamedWmsPresetId(value)) {
+                  void applyPreset(value);
+                }
               }}
             >
-              <option value="nrw-dop">{WMS_PRESETS['nrw-dop'].label}</option>
+              {WMS_PRESET_IDS.map((id) => (
+                <option key={id} value={id}>
+                  {WMS_PRESETS[id].label}
+                </option>
+              ))}
               <option value="custom">Custom WMS</option>
             </select>
           </label>
@@ -378,7 +389,7 @@ export default function App() {
                 setBaseUrlInput(event.target.value);
                 setPresetId('custom');
               }}
-              placeholder="https://www.wms.nrw.de/geobasis/wms_nw_dop"
+              placeholder="https://geoportal.stadt-koeln.de/arcgis/services/luftbilder/luftbild_2022/ImageServer/WMSServer"
             />
           </label>
 
@@ -390,7 +401,7 @@ export default function App() {
                 setLayersInput(event.target.value);
                 setPresetId('custom');
               }}
-              placeholder="nw_dop_rgb"
+              placeholder="luftbild_2022"
             />
           </label>
 
@@ -415,13 +426,17 @@ export default function App() {
             <strong>Data source</strong>
             <ul>
               <li>
-                <a href="https://open.nrw/dataset/56fb584b-10cf-4009-a405-0bef06bb3e00" target="_blank" rel="noreferrer">
-                  Digitale Orthophotos NW (Open.NRW)
-                </a>
+                Cologne TrueDOP 2022 — layer <code>luftbild_2022</code> (RGB, 7.5 cm)
               </li>
               <li>
-                Capabilities:{' '}
-                <code>…/wms_nw_dop?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0</code>
+                Cologne TrueDOP 2024 RGB — layer <code>luftbilder_24</code> (not parent{' '}
+                <code>luftbilder_2024_23</code>, which is color-infrared)
+              </li>
+              <li>
+                <a href="https://open.nrw/dataset/56fb584b-10cf-4009-a405-0bef06bb3e00" target="_blank" rel="noreferrer">
+                  Digitale Orthophotos NW (Open.NRW)
+                </a>{' '}
+                — layer <code>nw_dop_rgb</code>
               </li>
             </ul>
             <p>

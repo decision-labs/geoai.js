@@ -116,7 +116,6 @@ describe("geoai.maskGeneration", () => {
       { subfolder: "invalid_subfolder" },
       { model_file_name: "invalid_model_file_name" },
       { device: "invalid_device" },
-      { dtype: "invalid_dtype" },
     ];
 
     for (const options of invalidOptions) {
@@ -134,10 +133,26 @@ describe("geoai.maskGeneration", () => {
       } catch (error) {
         expect(error).toBeInstanceOf(Error);
         expect(error.message).toMatch(
-          /Invalid dtype|Unsupported device|Could not locate file|Unauthorized access to file/
+          /Unsupported device|Could not locate file|Unauthorized access to file/
         );
       }
     }
+  });
+
+  it("should initialize when Transformers.js v4 ignores an unknown dtype", async () => {
+    const instance = await geoai.pipeline(
+      [
+        {
+          task: "mask-generation",
+          modelId: "Xenova/slimsam-77-uniform",
+          modelParams: { dtype: "invalid_dtype" },
+        },
+      ],
+      mapboxParams
+    );
+
+    expect(instance).toBeInstanceOf(MaskGeneration);
+    expect(instance).toBeDefined();
   });
 
   it("should process a polygon for segmentation and generate valid GeoJSON", async () => {

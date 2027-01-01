@@ -89,7 +89,6 @@ describe("geoai.zeroShotObjectDetection - OWL-ViT", () => {
       { subfolder: "invalid_subfolder" },
       { model_file_name: "invalid_model_file_name" },
       { device: "invalid_device" },
-      { dtype: "invalid_dtype" },
     ];
 
     for (const options of invalidOptions) {
@@ -107,10 +106,26 @@ describe("geoai.zeroShotObjectDetection - OWL-ViT", () => {
       } catch (error) {
         expect(error).toBeInstanceOf(Error);
         expect(error.message).toMatch(
-          /Invalid dtype|Unsupported device|Could not locate file|Unauthorized access to file/
+          /Unsupported device|Could not locate file|Unauthorized access to file/
         );
       }
     }
+  });
+
+  it("should initialize when Transformers.js v4 ignores an unknown dtype", async () => {
+    const instance = await geoai.pipeline(
+      [
+        {
+          task: "zero-shot-object-detection",
+          modelId: "onnx-community/grounding-dino-tiny-ONNX",
+          modelParams: { dtype: "invalid_dtype" },
+        },
+      ],
+      mapboxParams
+    );
+
+    expect(instance).toBeInstanceOf(ZeroShotObjectDetection);
+    expect(instance).toBeDefined();
   });
 
   it("should process polygons and detect multiple object types with OWL-ViT", async () => {

@@ -1,4 +1,5 @@
 import { pixelsToMeters, tileToBBox } from "global-mercator/index";
+import { GeoRawImage } from "@/types/images/GeoRawImage";
 import { MapSource } from "./mapsource";
 
 export type WmsVersion = "1.1.1" | "1.3.0";
@@ -143,4 +144,52 @@ export class Wms extends MapSource {
       tileCoords
     );
   }
+
+  async getImage(
+    polygon: GeoJSON.Feature,
+    bands?: number[],
+    expression?: string,
+    zoomLevel?: number,
+    requiresSquare: boolean = false,
+    stitch: boolean = true
+  ): Promise<GeoRawImage | GeoRawImage[][]> {
+    const result = await super.getImage(
+      polygon,
+      bands,
+      expression,
+      zoomLevel,
+      requiresSquare,
+      stitch
+    );
+
+    if (Array.isArray(result)) {
+      return result.map(row => row.map(image => dropWmsAlpha(image)));
+    }
+
+    return dropWmsAlpha(result);
+  }
+}
+
+/** Cologne TrueDOP GetMap returns RGBA PNG; models expect 3-channel RGB. */
+function dropWmsAlpha(image: GeoRawImage): GeoRawImage {
+  if (image.channels !== 4) {
+    return image;
+  }
+
+  const pixelCount = image.width * image.height;
+  const rgb = new Uint8ClampedArray(pixelCount * 3);
+  for (let i = 0, j = 0; i < image.data.length; i += 4, j += 3) {
+    rgb[j] = image.data[i];
+    rgb[j + 1] = image.data[i + 1];
+    rgb[j + 2] = image.data[i + 2];
+  }
+
+  return new GeoRawImage(
+    rgb,
+    image.width,
+    image.height,
+    3,
+    image.getBounds(),
+    image.getCRS()
+  );
 }

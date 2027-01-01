@@ -62,6 +62,21 @@ See serving options: https://docs.geobase.app/geoai/map-providers/serving-raster
 
 ## WMS
 
+Default public example (Cologne TrueDOP 2022, covers Cologne):
+
+```typescript
+{
+  provider: 'wms',
+  baseUrl: 'https://geoportal.stadt-koeln.de/arcgis/services/luftbilder/luftbild_2022/ImageServer/WMSServer',
+  layers: 'luftbild_2022',
+  version: '1.3.0',
+  crs: 'EPSG:3857',
+  attribution: '© Stadt Köln, dl-de/zero-2.0',
+}
+```
+
+Statewide NRW orthophotos (use RGB sublayer `nw_dop_rgb`; parent `WMS_NW_DOP` is NIR):
+
 ```typescript
 {
   provider: 'wms',
@@ -73,7 +88,7 @@ See serving options: https://docs.geobase.app/geoai/map-providers/serving-raster
 }
 ```
 
-Discover layer names via `GetCapabilities`. Prefer TMS when XYZ tiles already exist.
+Cologne 2024 RGB layer is `luftbilder_24` (not parent `luftbilder_2024_23`). Discover layer names via `GetCapabilities`. Prefer TMS when XYZ tiles already exist.
 
 ## OpenAerialMap (OAM / HOT Imagery)
 

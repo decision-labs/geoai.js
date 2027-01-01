@@ -12,7 +12,7 @@
     "build_dev": "pnpm build:geoai && pnpm dev"
   },
   "dependencies": {
-    "@huggingface/transformers": "^3.7.2",
+    "@huggingface/transformers": "^4.4.0",
     "@mapbox/mapbox-gl-draw": "^1.5.0",
     "@techstark/opencv-js": "^4.10.0-release.1",
     "@turf/turf": "^7.2.0",
@@ -25,7 +25,7 @@
     "maplibre-gl-draw": "^1.6.9",
     "motion": "^12.23.12",
     "next": "15.4.10",
-    "onnxruntime-web": "^1.22.0",
+    "onnxruntime-web": "^1.31.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-github-btn": "^1.4.0",

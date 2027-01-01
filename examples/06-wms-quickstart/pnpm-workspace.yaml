@@ -1,3 +1,6 @@
+packages:
+  - '.'
+
 # geoai is linked from ../../build; global-mercator is bundled inside geoai.js
 blockExoticSubdeps: false
 

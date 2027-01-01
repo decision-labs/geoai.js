@@ -60,23 +60,48 @@ export function getInferenceZoomForTask(task: QuickstartTask): number {
   return TASK_INFERENCE_ZOOM[task];
 }
 
-export type WmsPresetId = 'nrw-dop' | 'custom';
+export type WmsPresetId = 'koeln-2022' | 'koeln-2024' | 'nrw-dop' | 'custom';
+
+export type NamedWmsPresetId = Exclude<WmsPresetId, 'custom'>;
 
 export type WmsPreset = {
-  id: WmsPresetId;
+  id: NamedWmsPresetId;
   label: string;
   baseUrl: string;
   layers: string;
   attribution: string;
   mapCenter: [number, number];
   inferenceZoom: number;
+  maxBounds: [[number, number], [number, number]];
 };
+
+/** City of Cologne TrueDOP 2022 RGB — public WMS, default live source. */
+export const KOELN_DOP_2022_WMS_URL =
+  'https://geoportal.stadt-koeln.de/arcgis/services/luftbilder/luftbild_2022/ImageServer/WMSServer';
+
+export const KOELN_DOP_2022_LAYER = 'luftbild_2022';
+
+/** City of Cologne TrueDOP 2024 RGB. Parent `luftbilder_2024_23` returns color-infrared. */
+export const KOELN_DOP_2024_WMS_URL =
+  'https://geoportal.stadt-koeln.de/wss/service/luftbilder_2024_wms/guest';
+
+export const KOELN_DOP_2024_LAYER = 'luftbilder_24';
 
 /** Geobasis NRW digital orthophotos — public OGC WMS. */
 export const NRW_DOP_WMS_URL = 'https://www.wms.nrw.de/geobasis/wms_nw_dop';
 
 /** RGB orthophoto sublayer — parent `WMS_NW_DOP` defaults to NIR (grayscale). */
 export const NRW_DOP_LAYER = 'nw_dop_rgb';
+
+export const COLOGNE_MAP_CENTER: [number, number] = [6.958, 50.941];
+
+/** Cologne city WMS coverage (approx.). */
+export const KOELN_VIEW_BOUNDS = {
+  west: 6.77,
+  east: 7.182,
+  south: 50.825,
+  north: 51.091,
+} as const;
 
 /** NRW service extent (Geobasis NRW WMS GetCapabilities). */
 export const NRW_VIEW_BOUNDS = {
@@ -99,17 +124,51 @@ export const NRW_MAP_MAX_BOUNDS: [[number, number], [number, number]] = [
   [NRW_VIEW_BOUNDS.east, NRW_VIEW_BOUNDS.north],
 ];
 
-export const WMS_PRESETS: Record<'nrw-dop', WmsPreset> = {
+export const KOELN_MAP_MAX_BOUNDS: [[number, number], [number, number]] = [
+  [KOELN_VIEW_BOUNDS.west, KOELN_VIEW_BOUNDS.south],
+  [KOELN_VIEW_BOUNDS.east, KOELN_VIEW_BOUNDS.north],
+];
+
+export const DEFAULT_WMS_PRESET_ID: NamedWmsPresetId = 'koeln-2022';
+
+export const WMS_PRESETS: Record<NamedWmsPresetId, WmsPreset> = {
+  'koeln-2022': {
+    id: 'koeln-2022',
+    label: 'Cologne TrueDOP 2022 (Stadt Köln)',
+    baseUrl: KOELN_DOP_2022_WMS_URL,
+    layers: KOELN_DOP_2022_LAYER,
+    attribution: '© Stadt Köln, dl-de/zero-2.0',
+    mapCenter: COLOGNE_MAP_CENTER,
+    inferenceZoom: 17,
+    maxBounds: KOELN_MAP_MAX_BOUNDS,
+  },
+  'koeln-2024': {
+    id: 'koeln-2024',
+    label: 'Cologne TrueDOP 2024 RGB (Stadt Köln)',
+    baseUrl: KOELN_DOP_2024_WMS_URL,
+    layers: KOELN_DOP_2024_LAYER,
+    attribution: '© Stadt Köln, dl-de/zero-2.0',
+    mapCenter: COLOGNE_MAP_CENTER,
+    inferenceZoom: 17,
+    maxBounds: KOELN_MAP_MAX_BOUNDS,
+  },
   'nrw-dop': {
     id: 'nrw-dop',
     label: 'NRW DOP orthophotos (Geobasis NRW)',
     baseUrl: NRW_DOP_WMS_URL,
     layers: NRW_DOP_LAYER,
     attribution: '© Geobasis NRW / Bezirksregierung Köln (Digitale Orthophotos)',
-    mapCenter: [6.958, 50.941],
+    mapCenter: COLOGNE_MAP_CENTER,
     inferenceZoom: 17,
+    maxBounds: NRW_MAP_MAX_BOUNDS,
   },
 };
+
+export const WMS_PRESET_IDS = Object.keys(WMS_PRESETS) as NamedWmsPresetId[];
+
+export function isNamedWmsPresetId(value: string): value is NamedWmsPresetId {
+  return value in WMS_PRESETS;
+}
 
 export type WmsQuickstartConfig = {
   providerParams: WmsParams;
@@ -118,6 +177,7 @@ export type WmsQuickstartConfig = {
   inferenceZoom: number;
   task: QuickstartTask;
   presetId: WmsPresetId;
+  maxBounds: [[number, number], [number, number]];
 };
 
 function parseMapCenter(value: string | undefined, fallback: [number, number]): [number, number] {
@@ -147,10 +207,11 @@ function parseInferenceZoom(value: string | undefined, fallback: number): number
 }
 
 function resolvePresetFromEnv(baseUrl: string, layers: string): WmsPresetId {
-  if (baseUrl === WMS_PRESETS['nrw-dop'].baseUrl && layers === WMS_PRESETS['nrw-dop'].layers) {
-    return 'nrw-dop';
-  }
-  return 'custom';
+  const match = WMS_PRESET_IDS.find(
+    (presetId) =>
+      WMS_PRESETS[presetId].baseUrl === baseUrl && WMS_PRESETS[presetId].layers === layers,
+  );
+  return match ?? 'custom';
 }
 
 /**
@@ -215,15 +276,17 @@ export function buildWmsConfig(overrides?: {
   inferenceZoom?: number;
   presetId?: WmsPresetId;
 }): WmsQuickstartConfig {
-  const defaultPreset = WMS_PRESETS['nrw-dop'];
+  const defaultPreset = WMS_PRESETS[DEFAULT_WMS_PRESET_ID];
   const envBaseUrl = import.meta.env.VITE_WMS_BASE_URL;
   const envLayers = import.meta.env.VITE_WMS_LAYERS;
   const baseUrl = overrides?.baseUrl?.trim() || envBaseUrl || defaultPreset.baseUrl;
   const layers = overrides?.layers?.trim() || envLayers || defaultPreset.layers;
   const presetId =
     overrides?.presetId ||
-    (envBaseUrl || envLayers ? resolvePresetFromEnv(baseUrl, layers) : 'nrw-dop');
-  const preset = presetId === 'custom' ? null : WMS_PRESETS['nrw-dop'];
+    (envBaseUrl || envLayers
+      ? resolvePresetFromEnv(baseUrl, layers)
+      : DEFAULT_WMS_PRESET_ID);
+  const preset = presetId === 'custom' ? null : WMS_PRESETS[presetId];
 
   const version: WmsParams['version'] =
     overrides?.version ||
@@ -264,6 +327,7 @@ export function buildWmsConfig(overrides?: {
     inferenceZoom,
     task,
     presetId: presetId === 'custom' ? 'custom' : presetId,
+    maxBounds: preset?.maxBounds ?? NRW_MAP_MAX_BOUNDS,
   };
 }
 

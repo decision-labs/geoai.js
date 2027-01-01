@@ -63,9 +63,9 @@ const result = await pipeline.inference({
 CDN:
 
 ```html
-<script src="https://unpkg.com/geoai@1.0.8/geoai.js"></script>
+<script src="https://unpkg.com/geoai@1.0.9/geoai.js"></script>
 <!-- or -->
-<script src="https://cdn.jsdelivr.net/npm/geoai@1.0.8/geoai.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/geoai@1.0.9/geoai.min.js"></script>
 ```
 
 ---
@@ -144,7 +144,7 @@ Point the pipeline at the imagery you already use:
 | **Mapbox** | Token | Satellite styles |
 | **Geobase** | Project + API key | Your COG / tileserver |
 | **TMS** | Optional | Any `{z}/{x}/{y}` raster URL |
-| **WMS** | Usually none | OGC GetMap (e.g. NRW orthophotos) |
+| **WMS** | Usually none | OGC GetMap (e.g. Cologne TrueDOP, NRW orthophotos) |
 | **OpenAerialMap** | None | HOT Imagery STAC + TiTiler |
 | **Google** | API key | Map Tiles API (session + XYZ); prefer a server proxy in browsers |
 
